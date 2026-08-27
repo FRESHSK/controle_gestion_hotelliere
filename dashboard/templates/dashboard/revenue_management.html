@@ -1,0 +1,148 @@
+{% extends "dashboard/base.html" %}
+{% load l10n %}
+{% block title %}Revenue Management — PMS · Contrôle de gestion{% endblock %}
+{% block content %}
+
+<div class="panel" style="padding-top:20px;">
+
+  <div style="font-size:11.5px; color:var(--ink-faint); margin-bottom:12px;">Période analysée : {{ periode_debut|date:"d/m/Y" }} → {{ periode_fin|date:"d/m/Y" }}</div>
+
+  <div class="grid-kpi6">
+    <div class="card kpi-card"><div class="kpi-label">ADR</div><div class="kpi-val">{{ kpi_revenue.adr }} €</div></div>
+    <div class="card kpi-card"><div class="kpi-label">RevPAR</div><div class="kpi-val">{{ kpi_revenue.revpar }} €</div></div>
+    <div class="card kpi-card"><div class="kpi-label">Occupation</div><div class="kpi-val">{{ kpi_revenue.occupation }}%</div></div>
+    <div class="card kpi-card"><div class="kpi-label">Nuitées vendues</div><div class="kpi-val">{{ kpi_revenue.nuitees_vendues }}</div></div>
+    <div class="card kpi-card"><div class="kpi-label">Chambres vendues</div><div class="kpi-val">{{ kpi_revenue.chambres_vendues }}</div></div>
+    <div class="card kpi-card"><div class="kpi-label">CA moyen / chambre</div><div class="kpi-val">{{ kpi_revenue.ca_moyen_chambre }} €</div></div>
+  </div>
+
+  <div class="grid-2col">
+    <div class="card" style="padding:20px 24px; min-width:0;">
+      <div class="h" style="font-size:13px; font-weight:600; margin-bottom:16px;">Heatmap — CA journalier</div>
+      <div class="chart-scroll">
+       <div style="min-width:max-content;">
+        <div style="display:grid; grid-template-columns:repeat({{ heatmap_ca|length }}, 20px); gap:4px;">
+          {% for h in heatmap_ca %}
+          <div class="heat-cell" style="background: rgba(106,74,168,{{ h.opacite|unlocalize }});" title="{{ h.date|date:'d/m' }}"></div>
+          {% endfor %}
+        </div>
+        <div style="display:grid; grid-template-columns:repeat({{ heatmap_ca|length }}, 20px); gap:4px; margin-top:6px;">
+          {% for h in heatmap_ca %}
+          <span style="font-size:9px; color:var(--ink-faint); text-align:center;">{{ h.date|date:"d" }}</span>
+          {% endfor %}
+        </div>
+       </div>
+      </div>
+    </div>
+    <div class="card" style="padding:20px 24px; min-width:0;">
+      <div class="h" style="font-size:13px; font-weight:600; margin-bottom:16px;">Heatmap — Occupation</div>
+      <div class="chart-scroll">
+       <div style="min-width:max-content;">
+        <div style="display:grid; grid-template-columns:repeat({{ heatmap_occ|length }}, 20px); gap:4px;">
+          {% for h in heatmap_occ %}
+          <div class="heat-cell" style="background: rgba(42,90,149,{{ h.opacite|unlocalize }});" title="{{ h.date|date:'d/m' }}"></div>
+          {% endfor %}
+        </div>
+        <div style="display:grid; grid-template-columns:repeat({{ heatmap_occ|length }}, 20px); gap:4px; margin-top:6px;">
+          {% for h in heatmap_occ %}
+          <span style="font-size:9px; color:var(--ink-faint); text-align:center;">{{ h.date|date:"d" }}</span>
+          {% endfor %}
+        </div>
+       </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2col">
+    <div class="card" style="padding:20px 24px; min-width:0;">
+      <div class="h" style="font-size:13px; font-weight:600; margin-bottom:4px;">Courbe CA</div>
+      <div style="font-size:11px; color:var(--ink-faint); margin-bottom:10px;">
+        Min {{ min_ca_affiche }} € · Moyenne {{ moyenne_ca_affichee }} € · Max {{ max_ca_affiche }} € — survoler un point pour voir le détail du jour.
+      </div>
+      <div class="chart-scroll">
+       <div style="width:{{ svg_width }}px;">
+        <div style="position:relative; height:110px;">
+         <span style="position:absolute; top:0; left:0; font-size:9.5px; color:var(--ink-faint);">{{ max_ca_affiche }} €</span>
+         <span style="position:absolute; bottom:0; left:0; font-size:9.5px; color:var(--ink-faint);">{{ min_ca_affiche }} €</span>
+         <svg width="{{ svg_width }}" height="110" viewBox="0 0 {{ svg_width }} 100" preserveAspectRatio="none">
+           <line x1="10" y1="5" x2="{{ svg_width|add:'-10' }}" y2="5" stroke="var(--line-soft)" stroke-width="1"/>
+           <line x1="10" y1="95" x2="{{ svg_width|add:'-10' }}" y2="95" stroke="var(--line-soft)" stroke-width="1"/>
+           <polyline points="{{ courbe_ca_str }}" fill="none" stroke="#6a4aa8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+           {% for p in courbe_ca_points %}<circle cx="{{ p.x|unlocalize }}" cy="{{ p.y|unlocalize }}" r="3" fill="#6a4aa8"><title>{{ p.date_fr }} — {{ p.valeur }} €</title></circle>{% endfor %}
+         </svg>
+        </div>
+        {% if axis_dates %}
+        <div style="position:relative; height:14px; margin-top:4px;">
+          <span style="position:absolute; left:0; font-size:10px; color:var(--ink-faint);">{{ axis_dates.debut|date:"d/m/y" }}</span>
+          <span style="position:absolute; left:{{ axis_dates.milieu_x }}px; transform:translateX(-50%); font-size:10px; color:var(--ink-faint);">{{ axis_dates.milieu|date:"d/m/y" }}</span>
+          <span style="position:absolute; right:0; font-size:10px; color:var(--ink-faint);">{{ axis_dates.fin|date:"d/m/y" }}</span>
+        </div>
+        {% endif %}
+       </div>
+      </div>
+    </div>
+    <div class="card" style="padding:20px 24px; min-width:0;">
+      <div class="h" style="font-size:13px; font-weight:600; margin-bottom:4px;">Courbe occupation</div>
+      <div style="font-size:11px; color:var(--ink-faint); margin-bottom:10px;">
+        Min {{ min_occ_affiche }}% · Moyenne {{ moyenne_occ_affichee }}% · Max {{ max_occ_affiche }}% — survoler un point pour voir le détail du jour.
+      </div>
+      <div class="chart-scroll">
+       <div style="width:{{ svg_width }}px;">
+        <div style="position:relative; height:110px;">
+         <span style="position:absolute; top:0; left:0; font-size:9.5px; color:var(--ink-faint);">{{ max_occ_affiche }}%</span>
+         <span style="position:absolute; bottom:0; left:0; font-size:9.5px; color:var(--ink-faint);">{{ min_occ_affiche }}%</span>
+         <svg width="{{ svg_width }}" height="110" viewBox="0 0 {{ svg_width }} 100" preserveAspectRatio="none">
+           <line x1="10" y1="5" x2="{{ svg_width|add:'-10' }}" y2="5" stroke="var(--line-soft)" stroke-width="1"/>
+           <line x1="10" y1="95" x2="{{ svg_width|add:'-10' }}" y2="95" stroke="var(--line-soft)" stroke-width="1"/>
+           <polyline points="{{ courbe_occ_str }}" fill="none" stroke="#2a5a95" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+           {% for p in courbe_occ_points %}<circle cx="{{ p.x|unlocalize }}" cy="{{ p.y|unlocalize }}" r="3" fill="#2a5a95"><title>{{ p.date_fr }} — {{ p.valeur }}%</title></circle>{% endfor %}
+         </svg>
+        </div>
+        {% if axis_dates %}
+        <div style="position:relative; height:14px; margin-top:4px;">
+          <span style="position:absolute; left:0; font-size:10px; color:var(--ink-faint);">{{ axis_dates.debut|date:"d/m/y" }}</span>
+          <span style="position:absolute; left:{{ axis_dates.milieu_x }}px; transform:translateX(-50%); font-size:10px; color:var(--ink-faint);">{{ axis_dates.milieu|date:"d/m/y" }}</span>
+          <span style="position:absolute; right:0; font-size:10px; color:var(--ink-faint);">{{ axis_dates.fin|date:"d/m/y" }}</span>
+        </div>
+        {% endif %}
+       </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3col">
+    <div class="card" style="padding:18px 22px;">
+      <div class="h" style="font-size:13px; font-weight:600; margin-bottom:6px;">Top réservations</div>
+      {% for t in kpi_revenue.top_reservations|slice:":5" %}
+      <div class="list-row"><span>{{ forloop.counter }} · {{ t.label }}</span><strong>{{ t.ca }} €</strong></div>
+      {% empty %}
+      <div class="list-row"><span style="color:var(--ink-faint);">Aucune donnée</span></div>
+      {% endfor %}
+    </div>
+    <div class="card" style="padding:18px 22px;">
+      <div class="h" style="font-size:13px; font-weight:600; margin-bottom:6px;">Top clients</div>
+      {% for t in kpi_revenue.top_clients|slice:":5" %}
+      <div class="list-row"><span>{{ forloop.counter }} · {{ t.label }}</span><strong>{{ t.ca }} €</strong></div>
+      {% empty %}
+      <div class="list-row"><span style="color:var(--ink-faint);">Aucune donnée</span></div>
+      {% endfor %}
+    </div>
+    <div class="card" style="padding:18px 22px;">
+      <div class="h" style="font-size:13px; font-weight:600; margin-bottom:6px;">Top canaux</div>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:8px;">
+        {% for t in kpi_revenue.top_canaux %}
+        {% cycle '#6a4aa8' '#2a5a95' '#b4620f' '#2f6b3a' '#9a6b12' as canal_color silent %}
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;"><span>{{ t.label }}</span><span>{{ t.pct }}% · {{ t.ca }} €</span></div>
+          <div style="height:6px; background:var(--line-soft); border-radius:3px;"><div style="height:100%; width:{{ t.pct }}%; background:{{ canal_color }}; border-radius:3px;"></div></div>
+        </div>
+        {% empty %}
+        <span style="color:var(--ink-faint); font-size:12.5px;">Aucune donnée</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

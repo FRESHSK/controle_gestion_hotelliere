@@ -1,0 +1,71 @@
+{% extends "dashboard/base.html" %}
+{% block title %}CA — PMS · Contrôle de gestion{% endblock %}
+{% block content %}
+
+<div class="kpi-strip">
+  <div class="kpi-card">
+    <div class="kpi-label">CA du jour</div>
+    {% if today_in_period %}
+    <div class="kpi-val">{{ dashboard.kpi_ca.jour }} €</div>
+    {% else %}
+    <div class="kpi-val" style="font-size:15px; font-weight:500; color:var(--ink-faint);" title="La date du jour ne fait pas partie de la période importée ({{ dashboard.date_min|date:'d/m' }} → {{ dashboard.date_max|date:'d/m/y' }}).">Non disponible</div>
+    {% endif %}
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">CA période sélectionnée ({{ periode_debut|date:"d/m" }}→{{ periode_fin|date:"d/m" }})</div>
+    <div class="kpi-val">{{ ca_periode_affichee }} €</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="card" style="padding:24px 28px;">
+    <div class="h" style="font-size:13px; font-weight:600; margin-bottom:4px;">
+      CA journalier — {{ periode_debut|date:"d/m" }} → {{ periode_fin|date:"d/m/Y" }}
+    </div>
+    <div style="font-size:11.5px; color:var(--ink-faint); margin-bottom:16px;">Cliquer sur une barre pour voir le détail des nuitées facturées ce jour-là.</div>
+    <div class="chart-scroll">
+     <div style="min-width:max-content;">
+      <div style="display:flex; align-items:flex-end; gap:8px; height:220px; border-bottom:1px solid var(--line);">
+        {% for b in barres %}
+        <div class="bar-col" style="height:200px; cursor:pointer;" onclick="pmsShowJourDetail({{ forloop.counter0 }})" title="Voir le détail du {{ b.date|date:'d/m/Y' }}">
+          <span class="chart-value {% if b.is_today %}today{% endif %}">{{ b.valeur }}{% if b.is_today %} ★{% endif %}</span>
+          <div style="width:100%; height:{{ b.hauteur_pct }}%; background: {% if b.is_today %}var(--sejour-fg){% else %}#c7c4bc{% endif %}; border-radius:4px 4px 0 0; min-height:2px;"></div>
+        </div>
+        {% endfor %}
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        {% for b in barres %}
+        <div style="width:32px; text-align:center; font-size:11px; {% if b.is_today %}font-weight:700; color:var(--sejour-fg);{% else %}color:var(--ink-faint);{% endif %}">{{ b.date|date:"d/m" }}</div>
+        {% endfor %}
+      </div>
+     </div>
+    </div>
+  </div>
+
+  <div id="pms-jour-detail" class="card" style="display:none; margin-top:14px; padding:18px 22px;">
+    <div class="h" id="pms-jour-detail-title" style="font-size:13px; font-weight:600; margin-bottom:10px;"></div>
+    <div id="pms-jour-detail-rows"></div>
+  </div>
+</div>
+
+{{ barres_json|json_script:"pms-barres-data" }}
+<script>
+function pmsShowJourDetail(idx) {
+  var data = JSON.parse(document.getElementById('pms-barres-data').textContent);
+  var jour = data[idx];
+  var panel = document.getElementById('pms-jour-detail');
+  var rowsHtml = '';
+  if (jour.detail && jour.detail.length) {
+    jour.detail.forEach(function (d) {
+      rowsHtml += '<div class="list-row"><span>Résa ' + d.reservation + ' · Chambre ' + d.chambre + ' · ' + d.client + ' · ' + d.canal + '</span><strong>' + d.prix + ' €</strong></div>';
+    });
+  } else {
+    rowsHtml = '<div class="list-row"><span style="color:var(--ink-faint);">Aucune nuitée facturée ce jour-là.</span></div>';
+  }
+  document.getElementById('pms-jour-detail-title').textContent = 'Détail du ' + jour.date_fr + ' — ' + jour.valeur + ' €';
+  document.getElementById('pms-jour-detail-rows').innerHTML = rowsHtml;
+  panel.style.display = 'block';
+}
+</script>
+
+{% endblock %}

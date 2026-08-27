@@ -1,0 +1,67 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PMS · Contrôle de gestion{% endblock %}</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+{% if dashboard %}
+<div class="topbar">
+  <div class="brand">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.6"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18"/><path d="M8 2v4M16 2v4"/></svg>
+    <span class="brand-name">PMS <span>· Contrôle de gestion</span></span>
+  </div>
+  <div class="tabs">
+    <a href="{% url 'occupation' %}" class="tab {% if active_tab == 'occupation' %}active{% endif %}">Occupation</a>
+    <a href="{% url 'reservations' %}" class="tab {% if active_tab == 'reservations' %}active{% endif %}">Réservations</a>
+    <a href="{% url 'ca' %}" class="tab {% if active_tab == 'ca' %}active{% endif %}">CA</a>
+    <a href="{% url 'revenue_management' %}" class="tab {% if active_tab == 'revenue' %}active{% endif %}">Revenue Management</a>
+  </div>
+  <div class="topbar-right">
+    <form method="get" action="{% url 'set_periode' %}" class="period-form" title="Choisir une sous-période à l'intérieur des données importées ({{ dashboard.date_min|date:'d/m/y' }} → {{ dashboard.date_max|date:'d/m/y' }})">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+      <input type="date" name="debut" value="{{ periode_debut|date:'Y-m-d' }}" min="{{ dashboard.date_min|date:'Y-m-d' }}" max="{{ dashboard.date_max|date:'Y-m-d' }}">
+      <span style="color:var(--ink-faint);">→</span>
+      <input type="date" name="fin" value="{{ periode_fin|date:'Y-m-d' }}" min="{{ dashboard.date_min|date:'Y-m-d' }}" max="{{ dashboard.date_max|date:'Y-m-d' }}">
+      <button type="submit">OK</button>
+    </form>
+    {% if periode_debut != dashboard.date_min or periode_fin != dashboard.date_max %}
+    <a href="{% url 'set_periode' %}?debut={{ dashboard.date_min|date:'Y-m-d' }}&fin={{ dashboard.date_max|date:'Y-m-d' }}&next={{ request.get_full_path|urlencode }}" class="new-import" title="Revenir à la période complète importée">
+      Période complète
+    </a>
+    {% endif %}
+    <a href="{% url 'reset' %}" class="new-import">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="1.8" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
+      Nouvel import
+    </a>
+  </div>
+</div>
+{% endif %}
+
+{% block content %}{% endblock %}
+
+<script>
+// Fige la colonne de gauche (Chambre / Réservation) des tableaux Gantt
+// pendant le défilement horizontal. Fait en JS plutôt qu'avec
+// `position: sticky; left: 0` en CSS : certains navigateurs ont un bug qui
+// casse ce sticky horizontal sur un élément de grille dès que le défilement
+// dépasse la largeur visible (la colonne se décale au lieu de rester fixe).
+// On synchronise à la place une variable CSS avec le défilement, utilisée
+// par un `transform: translateX(...)` sur les cellules concernées — voir
+// .gantt-corner / .gantt-rowlabel / .gantt-sticky-text dans style.css.
+document.querySelectorAll('.gantt-scroll').forEach(function (el) {
+  var sync = function () { el.style.setProperty('--gantt-freeze-x', el.scrollLeft + 'px'); };
+  el.addEventListener('scroll', sync, { passive: true });
+  sync();
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,89 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Import — PMS · Contrôle de gestion{% endblock %}
+{% block content %}
+<div class="import-wrap">
+
+  <div style="display:flex; align-items:center; gap:8px;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.6"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18"/><path d="M8 2v4M16 2v4"/></svg>
+    <span class="h" style="font-size:12px; font-weight:600; letter-spacing:0.08em; color:var(--ink-soft); text-transform:uppercase;">PMS · Contrôle de gestion</span>
+  </div>
+
+  <div>
+    <h1 class="h" style="margin:0 0 8px 0; font-size:30px; font-weight:700;">Importer des données</h1>
+    <p style="margin:0; font-size:14px; line-height:1.6; color:var(--ink-soft);">
+      Charge un export Excel (feuilles Reservations, Reservation_Chambres, Chambres) pour générer le tableau de bord.
+      Rien n'est stocké après cette session.
+    </p>
+  </div>
+
+  {% if error %}
+  <div class="error-box">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" style="display:flex; flex-direction:column; gap:22px;">
+    {% csrf_token %}
+    <div class="upload-drop">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>
+      <div style="margin-top:10px;">Sélectionne le fichier Excel (.xlsx) à importer</div>
+      <input type="file" name="fichier" accept=".xlsx" required>
+      <div>
+        <button type="submit" class="btn-primary" style="margin-top:14px;">Analyser le fichier</button>
+      </div>
+    </div>
+  </form>
+
+  {% if dashboard %}
+
+  <div style="display:flex; align-items:center; justify-content:space-between; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px 20px;">
+    <div style="display:flex; align-items:center; gap:14px; min-width:0;">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>
+      <div style="min-width:0;">
+        <div style="font-size:14px; font-weight:600; overflow-wrap:anywhere;">{{ dashboard.fichier_nom|default:"Fichier importé" }}</div>
+        {% if dashboard.fichier_taille_ko %}<div style="font-size:12px; color:var(--ink-faint); margin-top:2px;">{{ dashboard.fichier_taille_ko }} Ko</div>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:20px;">
+    <div class="h" style="font-size:13px; font-weight:600; margin-bottom:14px;">Contenu analysé</div>
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="lbl">Réservations valides</div>
+        <div class="val">{{ dashboard.reservations_valides }} <span style="font-size:11px; font-weight:400; color:var(--ink-faint);">/ {{ dashboard.reservations_detectees }} détectées</span></div>
+      </div>
+      <div class="summary-item">
+        <div class="lbl">Chambres référencées</div>
+        <div class="val">{{ dashboard.chambres_referencees }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="lbl">Nuitées valorisées</div>
+        <div class="val">{{ dashboard.nuitees_valorisees }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="lbl">Période couverte</div>
+        <div class="val" style="font-size:14px; padding-top:3px;">{{ dashboard.date_min|date:"d/m" }} → {{ dashboard.date_max|date:"d/m/y" }}</div>
+      </div>
+    </div>
+  </div>
+
+  {% if dashboard.anomalies %}
+  <div class="anomalies-box">
+    <div class="title">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--warn-fg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:6px;"><path d="M12 3 1 21h22z"/><path d="M12 9v5"/><circle cx="12" cy="17.5" r="0.5" fill="var(--warn-fg)"/></svg>
+      {{ dashboard.anomalies|length }} anomalie{{ dashboard.anomalies|length|pluralize }} détectée{{ dashboard.anomalies|length|pluralize }}
+    </div>
+    {% for a in dashboard.anomalies %}
+    <div class="item">— {{ a }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <a href="{% url 'occupation' %}" class="btn-primary">
+    Voir le tableau de bord
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  </a>
+
+  {% endif %}
+
+</div>
+{% endblock %}

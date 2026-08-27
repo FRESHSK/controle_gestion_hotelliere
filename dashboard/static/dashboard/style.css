@@ -1,0 +1,308 @@
+:root {
+  --ink: #1c1c1e;
+  --ink-soft: #6b6b70;
+  --ink-faint: #9a9a9e;
+  --line: #dcdad5;
+  --line-soft: #ebe9e4;
+  --bg: #f4f2ee;
+  --surface: #ffffff;
+  --surface-alt: #efece6;
+  --libre-bg: #dcece0;
+  --libre-fg: #2f6b3a;
+  --sejour-bg: #e6def5;
+  --sejour-fg: #6a4aa8;
+  --avenir-bg: #dbe6f5;
+  --avenir-fg: #2a5a95;
+  --wait-bg: #fbe9c9;
+  --wait-fg: #9a6b12;
+  --cancel-bg: #e2e1de;
+  --cancel-fg: #83827c;
+  --warn-bg: #fbe9c9;
+  --warn-fg: #8a5a10;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--ink);
+  /* Filet de sécurité : un élément qui déborderait par erreur (voir le bug
+     de grid min-width déjà rencontré sur Revenue Management) fait défiler
+     un conteneur interne plutôt que la page entière. Les vrais défilements
+     horizontaux voulus (tableaux, gantt, graphiques) restent inchangés car
+     ils ont leur propre `overflow-x: auto` sur un conteneur dédié. */
+  overflow-x: hidden;
+}
+
+a { color: var(--ink); text-decoration: none; }
+a:hover { color: var(--ink-soft); }
+
+.h { font-family: 'Space Grotesk', sans-serif; }
+
+/* --- header / nav --- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  padding: 14px 28px; border-bottom: 1px solid var(--line); background: var(--surface);
+}
+.brand { display: flex; align-items: center; gap: 9px; }
+.brand-name { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 14px; }
+.brand-name span { color: var(--ink-faint); font-weight: 500; }
+.tabs { display: flex; gap: 4px; background: var(--surface-alt); padding: 4px; border-radius: 9px; }
+.tab {
+  font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 500;
+  padding: 7px 14px; border-radius: 6px; color: var(--ink-soft);
+}
+.tab.active { background: var(--ink); color: #fff; font-weight: 600; }
+.topbar-right { display: flex; align-items: center; gap: 14px; justify-content: flex-end; flex-wrap: wrap; }
+.period-pill {
+  display: flex; align-items: center; gap: 7px; border: 1px solid var(--line);
+  border-radius: 8px; padding: 7px 12px; font-size: 12.5px;
+}
+.period-form {
+  display: flex; align-items: center; gap: 6px; border: 1px solid var(--line);
+  border-radius: 8px; padding: 5px 10px; font-size: 12px;
+}
+.period-form input[type="date"] {
+  border: none; background: transparent; font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; color: var(--ink); padding: 2px; width: 120px;
+}
+.period-form button {
+  border: none; background: var(--ink); color: #fff; font-family: 'Space Grotesk', sans-serif;
+  font-size: 11px; font-weight: 600; padding: 5px 11px; border-radius: 6px; cursor: pointer;
+}
+.new-import { display: flex; align-items: center; gap: 6px; font-family: 'Space Grotesk', sans-serif; font-size: 12.5px; color: var(--ink-soft); }
+
+/* --- kpi strip --- */
+.kpi-strip { display: flex; gap: 14px; padding: 20px 28px; flex-wrap: wrap; }
+.kpi-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 13px 20px; flex: 1; min-width: 160px; }
+.kpi-label { font-family: 'Space Grotesk', sans-serif; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); margin-bottom: 6px; }
+.kpi-val { font-size: 22px; font-weight: 600; }
+
+/* --- cards / panels --- */
+.panel { padding: 0 28px 28px 28px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+
+/* --- gantt occupation --- */
+.gantt-header, .gantt-row { display: grid; }
+.cell {
+  display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500;
+  border-right: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); height: 38px;
+}
+.etage-label {
+  grid-column: 1 / -1; padding: 6px 16px; font-size: 10.5px; font-weight: 600; color: var(--ink-faint);
+  background: var(--bg); text-transform: uppercase; letter-spacing: 0.05em;
+}
+
+/* --- gantt : défilement horizontal + vertical, en-tête et colonne chambre/
+   réservation fixes pour rester lisible sur une longue période ---
+   L'en-tête (haut) reste fixe avec `position: sticky; top: 0`, fiable en CSS.
+   La colonne de gauche (Chambre / Réservation), elle, est figée en JS via une
+   variable CSS synchronisée sur le défilement (voir le <script> dans
+   base.html) plutôt qu'avec `position: sticky; left`, qui se décale dans
+   certains navigateurs une fois le défilement horizontal assez important. */
+.gantt-scroll { overflow: auto; max-height: 62vh; -webkit-overflow-scrolling: touch; }
+.gantt-header { position: sticky; top: 0; z-index: 3; }
+.gantt-corner, .gantt-rowlabel, .gantt-sticky-text {
+  position: relative;
+  transform: translateX(var(--gantt-freeze-x, 0px));
+}
+.gantt-corner { z-index: 4; }
+.gantt-rowlabel { z-index: 2; background: var(--surface); }
+.gantt-sticky-text { z-index: 2; }
+.legend { display: flex; gap: 22px; padding: 16px 6px 0 6px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-soft); }
+.legend-swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+
+/* --- filters / toggle --- */
+.filter-bar { display: flex; align-items: center; gap: 12px; padding: 18px 28px; flex-wrap: wrap; }
+.view-toggle { display: flex; gap: 3px; background: var(--surface-alt); padding: 3px; border-radius: 7px; }
+.view-toggle a { font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 500; padding: 6px 12px; border-radius: 5px; color: var(--ink-soft); }
+.view-toggle a.active { background: var(--ink); color: #fff; font-weight: 600; }
+.filter-chip { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--surface); font-size: 12.5px; color: var(--ink-soft); }
+
+/* --- table --- */
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-family: 'Space Grotesk', sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-faint); font-weight: 600; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+td { padding: 12px 14px; font-size: 12.5px; border-bottom: 1px solid var(--line-soft); }
+td, th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- tableau réservations : scroll, redimensionnement, gel de colonnes --- */
+.table-toolbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 0 28px 14px 28px; }
+.pagination-bar { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.pagination-bar button:disabled { opacity: 0.4; cursor: not-allowed; }
+.table-scroll { overflow: auto; max-height: 66vh; position: relative; -webkit-overflow-scrolling: touch; }
+#pms-resa-table { width: max-content; min-width: 100%; }
+/* Deux lignes d'en-tête fixes au défilement vertical : la ligne des noms de
+   colonnes (top: 0) puis, juste en-dessous, la ligne de filtres (top réglé
+   en JS sur --thead-h = hauteur réelle de la première ligne, mesurée au
+   chargement plutôt que codée en dur pour rester correcte quelle que soit
+   la taille de police effective). */
+.table-scroll thead th { position: sticky; z-index: 2; background: var(--surface); }
+.table-scroll thead tr.col-header-row th { top: 0; z-index: 3; box-shadow: 0 1px 0 var(--line); }
+.table-scroll thead tr.col-filter-row th {
+  top: var(--thead-h, 42px); z-index: 2; box-shadow: 0 1px 0 var(--line);
+  padding: 6px 10px 10px 10px; text-transform: none;
+}
+th { position: relative; }
+.sortable-th { cursor: pointer; user-select: none; }
+.sortable-th:hover .th-label { color: var(--ink); }
+.sort-ind { display: inline-block; width: 10px; margin-left: 3px; font-size: 10px; color: var(--ink-faint); }
+.sort-ind.active { color: var(--ink); }
+.col-filter-row input, .col-filter-row select {
+  width: 100%; box-sizing: border-box; font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--surface); color: var(--ink); text-transform: none; font-weight: 400;
+}
+.col-resize-handle {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 6px; cursor: col-resize;
+  border-right: 2px solid transparent;
+}
+.col-resize-handle:hover { border-right-color: var(--ink-faint); }
+/* Gel de colonnes : `position: sticky; left` n'est pas fiable sur des
+   cellules de <table> selon les navigateurs, comme pour les colonnes figées
+   du Gantt (voir base.html) — même parade ici : `transform: translateX()`
+   recalculé au défilement (--tf-scroll, sur .table-scroll) plus le décalage
+   propre à chaque colonne figée (--tf-offset, calculé en JS). */
+table.frozen td.freeze-col { position: relative; }
+table.frozen .freeze-col {
+  z-index: 1; background: var(--surface);
+  transform: translateX(calc(var(--tf-desired, 0px) - var(--tf-natural, 0px) + var(--tf-scroll, 0px)));
+  box-shadow: 2px 0 4px -2px rgba(28,28,30,0.12);
+}
+table.frozen thead .freeze-col { z-index: 4; }
+table.frozen tr.cancelled .freeze-col { background: var(--surface); }
+.pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.pill.sejour { background: var(--sejour-bg); color: var(--sejour-fg); }
+.pill.avenir { background: var(--avenir-bg); color: var(--avenir-fg); }
+.pill.wait { background: var(--wait-bg); color: var(--wait-fg); }
+.pill.cancel { background: var(--cancel-bg); color: var(--cancel-fg); }
+.res-bar.sejour { background: var(--sejour-bg); color: var(--sejour-fg); }
+.res-bar.avenir { background: var(--avenir-bg); color: var(--avenir-fg); }
+.res-bar.wait { background: var(--wait-bg); color: var(--wait-fg); }
+.res-bar.cancel { background: var(--cancel-bg); color: var(--cancel-fg); border: 1px dashed #b8b6b0; text-decoration: line-through; }
+tr.cancelled td { color: var(--cancel-fg); text-decoration: line-through; }
+tr.cancelled td.no-strike { text-decoration: none; }
+
+/* --- reservation gantt bars --- */
+/* Les traits verticaux séparant les jours sont dessinés en CSS (dégradé
+   répété) plutôt qu'avec une div par jour et par réservation : sur une
+   période de plusieurs centaines de jours et autant de réservations, une
+   div par cellule ferait exploser le nombre d'éléments du DOM (jusqu'à
+   plusieurs centaines de milliers) et rendrait la page très lente à
+   afficher. Le décalage de 190px aligne les traits sur le début de la
+   colonne des jours (après la colonne Réservation, fixe). */
+.res-row {
+  position: relative; display: grid; align-items: center; height: 44px; border-bottom: 1px solid var(--line-soft);
+  background-image: repeating-linear-gradient(to right, transparent 0, transparent 39px, var(--line-soft) 39px, var(--line-soft) 40px);
+  background-position: 190px 0;
+}
+.res-bar { position: absolute; top: 9px; height: 26px; border-radius: 7px; display: flex; align-items: center; padding: 0 10px; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+
+/* --- import screen --- */
+.import-wrap { max-width: 640px; margin: 0 auto; padding: 64px 24px; display: flex; flex-direction: column; gap: 22px; }
+.upload-drop {
+  border: 2px dashed var(--line); border-radius: 10px; padding: 32px; text-align: center;
+  background: var(--surface); color: var(--ink-soft); font-size: 13px;
+}
+.upload-drop input[type="file"] { margin-top: 12px; }
+.summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.summary-item .lbl { font-size: 11px; color: var(--ink-faint); margin-bottom: 4px; }
+.summary-item .val { font-size: 18px; font-weight: 600; }
+.anomalies-box { background: var(--warn-bg); border: 1px solid #ecd6a0; border-radius: 10px; padding: 18px 20px; }
+.anomalies-box .title { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--warn-fg); }
+.anomalies-box .item { font-size: 12.5px; line-height: 1.7; color: #6b4a10; }
+.btn-primary {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; background: var(--ink); color: #fff;
+  font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; padding: 13px 22px; border-radius: 8px;
+  border: none; cursor: pointer;
+}
+.error-box { background: #f6dada; border: 1px solid #e3aeae; color: #a3312f; border-radius: 10px; padding: 16px 20px; font-size: 13px; }
+
+/* --- grilles réutilisables (Revenue Management) ---
+   Anciennement en style inline dans le template : passées en classes pour
+   pouvoir être réduites en colonnes sur tablette/mobile via les media
+   queries tout en bas de ce fichier (une media query ne peut pas surcharger
+   un style inline sans !important). */
+.grid-kpi6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 14px; }
+.grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.grid-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+/* --- charts --- */
+.chart-scroll { overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 32px; flex-shrink: 0; gap: 8px; }
+.chart-value { font-size: 10.5px; color: var(--ink-faint); }
+.chart-value.today { font-weight: 700; color: var(--sejour-fg); }
+.heat-cell { width: 100%; aspect-ratio: 1; border-radius: 4px; }
+.list-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line-soft); font-size: 12.5px; }
+.list-row:last-child { border-bottom: none; }
+
+/* ============================================================
+   RESPONSIVE — tablette et mobile
+   Le reste de la feuille cible le desktop. Les tableaux, gantt et
+   graphiques défilent déjà horizontalement dans leur propre conteneur
+   (.table-scroll / .gantt-scroll / .chart-scroll) : ils fonctionnent tels
+   quels au doigt sur mobile/tablette, donc pas de règle spécifique pour eux
+   ci-dessous au-delà du défilement tactile déjà ajouté plus haut. Ce qui
+   casse réellement en dessous de 1024px, c'est la mise en page autour :
+   grilles à colonnes fixes qui ne se réduisent pas, et la barre de
+   navigation dont les onglets ne rentrent plus sur une largeur de téléphone.
+   ============================================================ */
+
+/* --- Tablette (portrait/paysage) --- */
+@media (max-width: 1024px) {
+  .grid-kpi6 { grid-template-columns: repeat(3, 1fr); }
+  .summary-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* --- Téléphone / petite tablette --- */
+@media (max-width: 768px) {
+  .grid-kpi6 { grid-template-columns: repeat(2, 1fr); }
+  .grid-2col { grid-template-columns: 1fr; }
+  .grid-3col { grid-template-columns: 1fr; }
+
+  .panel { padding-left: 14px; padding-right: 14px; }
+  .kpi-strip { padding: 14px; gap: 10px; }
+  .filter-bar { padding: 14px; }
+  .table-toolbar { padding: 0 14px 14px 14px; }
+
+  /* Les onglets (Occupation / Réservations / CA / Revenue Management) ne
+     tiennent plus sur une ligne à cette largeur : au lieu de les laisser
+     déborder de la page (le vrai bug ici, avant `overflow-x:hidden` sur le
+     body), on les passe sur leur propre ligne pleine largeur et on les
+     rend défilables au doigt, comme un onglet de navigation mobile
+     classique. `flex-basis:100%` sur un conteneur `flex-wrap:wrap` force
+     ce passage à la ligne sans changer l'ordre des éléments. */
+  .topbar { padding: 10px 14px; gap: 8px; }
+  .tabs {
+    flex: 1 1 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex-shrink: 0; }
+  .topbar-right { flex: 1 1 100%; }
+
+  .import-wrap { padding: 32px 16px; }
+  .kpi-val { font-size: 19px; }
+}
+
+/* --- Petit téléphone --- */
+@media (max-width: 480px) {
+  .grid-kpi6 { grid-template-columns: 1fr 1fr; }
+  .summary-grid { grid-template-columns: 1fr 1fr; }
+
+  .kpi-card { flex: 1 1 calc(50% - 5px); min-width: 0; padding: 11px 14px; }
+  .kpi-val { font-size: 17px; }
+
+  /* Le sélecteur de période (deux champs date + bouton) ne tient pas sur
+     une ligne à cette largeur ; on le laisse se replier sur deux lignes
+     plutôt que de déborder de la page. */
+  .period-form { flex-wrap: wrap; row-gap: 4px; }
+  .period-form input[type="date"] { width: 92px; font-size: 11px; }
+
+  .import-wrap { padding: 24px 12px; }
+  h1.h { font-size: 24px !important; }
+}

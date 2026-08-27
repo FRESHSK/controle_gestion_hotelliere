@@ -1,0 +1,47 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Occupation — PMS · Contrôle de gestion{% endblock %}
+{% block content %}
+
+<div class="kpi-strip">
+  <div class="kpi-card"><div class="kpi-label">Taux d'occupation</div><div class="kpi-val">{{ dashboard.kpi_occupation.taux }}%</div></div>
+  <div class="kpi-card"><div class="kpi-label">Arrivées aujourd'hui</div><div class="kpi-val">{{ dashboard.kpi_occupation.arrivees }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Départs aujourd'hui</div><div class="kpi-val">{{ dashboard.kpi_occupation.departs }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Chambres libres</div><div class="kpi-val">{{ dashboard.kpi_occupation.libres }}</div></div>
+</div>
+
+<div class="panel">
+  <div class="card" style="overflow:hidden;">
+   <div class="gantt-scroll">
+
+    <div class="gantt-header" style="grid-template-columns: 170px repeat({{ jours_entetes|length }}, 40px);">
+      <div class="cell gantt-corner" style="justify-content:flex-start; padding-left:16px; font-weight:600; background:var(--surface-alt); border-bottom:1px solid var(--line);">Chambre</div>
+      {% for j in jours_entetes %}
+      <div class="cell" style="flex-direction:column; gap:1px; border-bottom:1px solid var(--line); {% if j.is_today %}background:var(--ink); color:#fff;{% else %}background:var(--surface-alt);{% endif %}">
+        <span>{{ j.date|date:"d/m" }}</span>
+        <span style="{% if j.is_today %}opacity:0.7;{% else %}color:var(--ink-faint);{% endif %}">{% if j.is_today %}Auj.{% else %}{{ j.date|date:"D" }}{% endif %}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% for etage, chambres in etages %}
+    <div class="etage-label" style="display:grid; grid-template-columns: 170px repeat({{ jours_entetes|length }}, 40px);"><span class="gantt-sticky-text">Étage {{ etage }}</span></div>
+    {% for chambre in chambres %}
+    <div class="gantt-row" style="grid-template-columns: 170px repeat({{ jours_entetes|length }}, 40px);">
+      <div class="cell gantt-rowlabel" style="justify-content:flex-start; padding-left:16px; font-weight:600;">{{ chambre.numero }} · {{ chambre.type_chambre }}</div>
+      {% for etat in chambre.etats %}
+      <div class="cell" style="background: {% if etat == 'sejour' %}var(--sejour-bg){% else %}var(--libre-bg){% endif %};"></div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    {% endfor %}
+
+   </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--libre-bg);"></span>Libre</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--sejour-bg);"></span>En séjour</div>
+  </div>
+</div>
+
+{% endblock %}
